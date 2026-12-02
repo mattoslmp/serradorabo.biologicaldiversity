@@ -34,3 +34,11 @@ assert.deepEqual(evidence.local_literature.comparison[0],{Rank:'Species',Taxon:'
 assert.equal(evidence.literature.comparison_data[0].Study_Reads,1);
 assert.equal(evidence.tip_metadata.a.Identidade_pct,90);
 assert.match(evidence.tip_metadata.a.Genus,/Não classificado/);
+
+const {finestAssignment}=await import('../lib/identityAudit.mjs');
+const branch={Order:'Order A',Family:'Family A',Genus:'Genus A',Species:'Species A'};
+for(const [identity,expected] of [[98,'Species'],[97.999,'Genus'],[95,'Genus'],[94.999,'Family'],[90,'Family'],[89.999,'Order']]){
+ if(finestAssignment(branch,identity).rank!==expected)throw Error('Incorrect finest rank at '+identity);
+}
+if(finestAssignment({...branch,Species:'unassigned',Genus:''},100).rank!=='Family')throw Error('Missing lineage fallback');
+if(finestAssignment({},100).rank!==null||finestAssignment(branch,NaN).rank!==null)throw Error('Unverified name or score');

@@ -1,4 +1,9 @@
 {
+  "Figuras de famílias": "Family figures",
+  "Nível mais específico": "Finest assigned rank",
+  "Atribuição mais específica": "Finest assigned taxon",
+  "Nível mais específico com nome elegível para a ASV.": "Deepest rank with an eligible name for this ASV.",
+  "Nome PIMBA no nível mais específico aceito.": "PIMBA name at the deepest eligible rank.",
   "(0 = idêntica; 1 = sem ASVs compartilhadas).": "(0 = identical; 1 = no shared ASVs).",
   "(ITS) são conciliados como": "(ITS) are reconciled as",
   "(arquivo não disponível nesta entrega)": "(file not available on this delivery)",
