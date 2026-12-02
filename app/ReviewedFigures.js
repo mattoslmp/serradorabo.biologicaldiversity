@@ -42,48 +42,60 @@ async function pngFile(scope,page){
  canvas.getContext('2d').drawImage(picture,0,0);
  return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG')),'image/png'));
 }
-function save(blob,name){
- const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;
- document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+function FigureDownloads({scope,figure,page,source,en}){
+ const [assets,setAssets]=useState(null);
+ const [attempt,retry]=useState(0);
+ useEffect(()=>{
+  let mounted=true;
+  const urls=[];
+  const makeUrl=blob=>{const url=URL.createObjectURL(blob);urls.push(url);return url;};
+  async function prepare(){
+   const images=await Promise.all(figure.pages.map(panel=>pngFile(scope,panel)));
+   if(!mounted)return;
+   const png=images.map(makeUrl);
+   setAssets({png});
+   const {PDFDocument}=await import('pdf-lib');
+   const pdf=await PDFDocument.create();
+   pdf.setTitle((source==='article'?'Figure ':'Figura ')+figure.number+' · '+figure[source==='article'?'en':'pt']);
+   for(const [index,blob] of images.entries()){
+    const image=await pdf.embedPng(await blob.arrayBuffer());
+    const width=504,height=width*figure.pages[index].height/figure.pages[index].width;
+    pdf.addPage([width,height]).drawImage(image,{x:0,y:0,width,height});
+   }
+   const bytes=await pdf.save();
+   if(mounted)setAssets({png,pdf:makeUrl(new Blob([bytes],{type:'application/pdf'}))});
+  }
+  setAssets(null);
+  prepare().catch(()=>{if(mounted)setAssets(old=>({...old,error:true}));});
+  return ()=>{mounted=false;urls.forEach(url=>URL.revokeObjectURL(url));};
+ },[scope.matrix,scope.source,figure,source,attempt]);
+ const name=(source==='article'?'Article':'Relatorio')+'_Fig_'+figure.number;
+ return <div className="controls figure-downloads">
+  {assets?.png?<a download={name+'_'+(page+1)+'.png'} href={assets.png[page]}>↓ PNG</a>:<button disabled aria-busy={!assets?.error}>↓ PNG</button>}
+  {assets?.pdf?<a download={name+'.pdf'} href={assets.pdf}>↓ PDF</a>:<button disabled aria-busy={!assets?.error}>↓ PDF</button>}
+  {assets?.error&&<button onClick={()=>retry(n=>n+1)}>{en?'Retry download':'Tentar baixar novamente'}</button>}
+ </div>;
 }
 export default function ReviewedFigures({data,initialNumber}){
  const locale=useLocale(),en=locale==='en',index=data.review_edition?.figures||[];
  const scope={matrix:data.review_matrix_sha256,source:data.identity_review.source_sha256};
  const [selectedSource,chooseSource]=useState(null),[selected,choose]=useState(initialNumber||null),[page,setPage]=useState(0);
- const [busy,setBusy]=useState(false),[error,setError]=useState(false);
  const source=initialNumber?'report':selectedSource||(en?'article':'report');
  const choices=index.filter(entry=>entry.source===source);
  const figure=choices.find(entry=>entry.number===selected);
  const pageIndex=Math.min(page,Math.max(0,(figure?.pages.length||1)-1));
  const title=f=>(en?'Figure ':'Figura ')+f.number+' · '+f[locale];
- const switchSource=s=>{chooseSource(s);choose(null);setPage(0);setError(false)};
- async function download(format){
-  setBusy(true);setError(false);
-  try{
-   const name=(source==='article'?'Article':'Relatorio')+'_Fig_'+figure.number;
-   if(format==='png'){save(await pngFile(scope,figure.pages[pageIndex]),name+'_'+(pageIndex+1)+'.png');return;}
-   const {PDFDocument}=await import('pdf-lib');
-   const pdf=await PDFDocument.create();pdf.setTitle(title(figure));
-   for(const art of figure.pages){
-    const png=await pngFile(scope,art);
-    const embedded=await pdf.embedPng(await png.arrayBuffer());
-    const width=504,height=width*art.height/art.width;
-    pdf.addPage([width,height]).drawImage(embedded,{x:0,y:0,width,height});
-   }
-   save(new Blob([await pdf.save()],{type:'application/pdf'}),name+'.pdf');
-  }catch{setError(true);}finally{setBusy(false);}
- }
+ const switchSource=s=>{chooseSource(s);choose(null);setPage(0)};
  return <section translate="no" lang={en?'en':'pt-BR'}>
   {!initialNumber&&<div className="controls"><label>{en?'Document':'Documento'} <select value={source} onChange={e=>switchSource(e.target.value)}>
    <option value="report">{en?'Technical report (Portuguese)':'Relatório técnico (português)'}</option>
    <option value="article">{en?'Manuscript (English)':'Artigo (inglês)'}</option></select></label></div>}
-  {figure?<>{!initialNumber&&<button onClick={()=>{choose(null);setPage(0);setError(false)}}>{en?'← All figures':'← Todas as figuras'}</button>}
+  {figure?<>{!initialNumber&&<button onClick={()=>{choose(null);setPage(0)}}>{en?'← All figures':'← Todas as figuras'}</button>}
    <h3>{title(figure)}</h3>
    {figure.pages.length>1&&<div className="controls"><label>{en?'Panel':'Prancha'} <select value={pageIndex} onChange={e=>setPage(Number(e.target.value))}>{figure.pages.map((p,i)=><option key={p.sha256} value={i}>{i+1} / {figure.pages.length}</option>)}</select></label></div>}
    <div className="figure-full"><Artwork scope={scope} sha={figure.pages[pageIndex].sha256} en={en} alt={title(figure)}/></div>
-   <div className="controls"><button disabled={busy} onClick={()=>download('png')}>↓ PNG</button><button disabled={busy} onClick={()=>download('pdf')}>↓ PDF</button></div>
-   {error&&<p role="alert">{en?'Download failed. Please try again.':'Falha no download. Tente novamente.'}</p>}
-  </>:<div className="figure-grid">{choices.map(f=><button className="figure-card" key={f.number} onClick={()=>{chooseSource(source);choose(f.number);setPage(0);setError(false)}}>
+   <FigureDownloads key={source+':'+figure.number} scope={scope} figure={figure} page={pageIndex} source={source} en={en}/>
+  </>:<div className="figure-grid">{choices.map(f=><button className="figure-card" key={f.number} onClick={()=>{chooseSource(source);choose(f.number);setPage(0)}}>
    <Artwork scope={scope} sha={f.thumbnail} alt={title(f)} en={en}/><h3>{title(f)}</h3></button>)}</div>}
  </section>;
 }

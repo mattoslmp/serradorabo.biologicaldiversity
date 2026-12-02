@@ -50,3 +50,5 @@
 .plateau-venn-total{text-align:center;font-size:.9rem;margin:.4rem 0}
 [data-venn-source]>h4{font-size:1.1rem;margin:1.5rem 0 .8rem}
 @media(max-width:760px){.plateau-venn-grid{grid-template-columns:1fr}}
+
+.figure-downloads a{align-self:center;padding:.45rem .8rem;border:1px solid var(--line);border-radius:.45rem;color:var(--dark);font-weight:600;text-decoration:none}.figure-downloads a:hover,.figure-downloads a:focus-visible{border-color:var(--green);text-decoration:underline}
