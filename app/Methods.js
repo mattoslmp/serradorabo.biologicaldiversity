@@ -16,7 +16,7 @@ function LaboratoryMethods({edition}){
  const sections=protocol?.[locale];
  if(!Array.isArray(sections))return null;
  return <article lang={locale==='pt'?'pt-BR':'en'} translate="no" id="mm-lab">
-  <h4>{locale==='pt'?'Do solo ao sequenciamento de ITS2':'From soil to ITS2 sequencing'}</h4>
+  <h4>{locale==='pt'?'Métodos laboratoriais e bioinformáticos de ITS2':'ITS2 laboratory and bioinformatic methods'}</h4>
   {sections.map(section=><details key={section.title}><summary>{section.title}</summary>
    {section.paragraphs.map(paragraph=><p key={paragraph}>{paragraph}</p>)}</details>)}
   <p>{(protocol.references||[]).map((ref,i)=><span key={ref.url}>{i>0?' · ':''}<a href={ref.url} target="_blank" rel="noreferrer">{ref.label}</a></span>)}</p>
