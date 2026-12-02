@@ -54,13 +54,14 @@ export default function ReviewedFigures({data,initialNumber}){
  const source=initialNumber?'report':selectedSource||(en?'article':'report');
  const choices=index.filter(entry=>entry.source===source);
  const figure=choices.find(entry=>entry.number===selected);
+ const pageIndex=Math.min(page,Math.max(0,(figure?.pages.length||1)-1));
  const title=f=>(en?'Figure ':'Figura ')+f.number+' · '+f[locale];
  const switchSource=s=>{chooseSource(s);choose(null);setPage(0);setError(false)};
  async function download(format){
   setBusy(true);setError(false);
   try{
    const name=(source==='article'?'Article':'Relatorio')+'_Fig_'+figure.number;
-   if(format==='png'){save(await pngFile(scope,figure.pages[page]),name+'_'+(page+1)+'.png');return;}
+   if(format==='png'){save(await pngFile(scope,figure.pages[pageIndex]),name+'_'+(pageIndex+1)+'.png');return;}
    const {PDFDocument}=await import('pdf-lib');
    const pdf=await PDFDocument.create();pdf.setTitle(title(figure));
    for(const art of figure.pages){
@@ -78,11 +79,11 @@ export default function ReviewedFigures({data,initialNumber}){
    <option value="article">{en?'Manuscript (English)':'Artigo (inglês)'}</option></select></label></div>}
   {figure?<>{!initialNumber&&<button onClick={()=>{choose(null);setPage(0);setError(false)}}>{en?'← All figures':'← Todas as figuras'}</button>}
    <h3>{title(figure)}</h3>
-   {figure.pages.length>1&&<div className="controls"><label>{en?'Panel':'Prancha'} <select value={page} onChange={e=>setPage(Number(e.target.value))}>{figure.pages.map((p,i)=><option key={p.sha256} value={i}>{i+1} / {figure.pages.length}</option>)}</select></label></div>}
-   <div className="figure-full"><Artwork scope={scope} sha={figure.pages[page].sha256} en={en} alt={title(figure)}/></div>
+   {figure.pages.length>1&&<div className="controls"><label>{en?'Panel':'Prancha'} <select value={pageIndex} onChange={e=>setPage(Number(e.target.value))}>{figure.pages.map((p,i)=><option key={p.sha256} value={i}>{i+1} / {figure.pages.length}</option>)}</select></label></div>}
+   <div className="figure-full"><Artwork scope={scope} sha={figure.pages[pageIndex].sha256} en={en} alt={title(figure)}/></div>
    <div className="controls"><button disabled={busy} onClick={()=>download('png')}>↓ PNG</button><button disabled={busy} onClick={()=>download('pdf')}>↓ PDF</button></div>
    {error&&<p role="alert">{en?'Download failed. Please try again.':'Falha no download. Tente novamente.'}</p>}
-  </>:<div className="figure-grid">{choices.map(f=><button className="figure-card" key={f.number} onClick={()=>{choose(f.number);setPage(0);setError(false)}}>
+  </>:<div className="figure-grid">{choices.map(f=><button className="figure-card" key={f.number} onClick={()=>{chooseSource(source);choose(f.number);setPage(0);setError(false)}}>
    <Artwork scope={scope} sha={f.thumbnail} alt={title(f)} en={en}/><h3>{title(f)}</h3></button>)}</div>}
  </section>;
 }
