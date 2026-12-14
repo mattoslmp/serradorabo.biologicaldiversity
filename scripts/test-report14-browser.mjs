@@ -17,7 +17,7 @@ function add(p,b){asset.set(p,b);files[p]=createHash('sha256').update(b).digest(
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXBsAAAAASUVORK5CYII=','base64');
 const figures=PANELS.map((n,i)=>({number:i+1,title:'Figura teste '+(i+1),interactive:i?add('interactive/Figura_'+String(i+1).padStart(2,'0')+'.json',Buffer.from('[{"title":"Teste","data":[{"type":"bar","x":["A"],"y":[1]}],"layout":{}}]')):null,panels:Array.from({length:n},(_,j)=>{const p='figures/Figura_'+String(i+1).padStart(2,'0')+(n>1?'_'+String.fromCharCode(65+j):'');return {png:add(p+'.png',pixel),pdf:add(p+'.pdf',Buffer.from('%PDF-test'))}})}));
 const tables=TABLES.map(number=>({number,path:add('tables/Tabela_'+number+'.csv',Buffer.from('A,B\n1,2\n'))}));
-const manifest={schema:'serra-report-14',edition:'2026-12-14',source_sha256:SOURCE,figures,tables,files};
+const manifest={schema:'serra-report-14',edition:'2026-12-14',layout_revision:'2026-12-14-M1-LAYOUT2',source_sha256:SOURCE,figures,tables,files};
 let browser;try{
  for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));

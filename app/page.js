@@ -11,7 +11,7 @@ function Plot({spec}) {
   import('plotly.js-dist-min').then(async p=>{if(!active)return;engine=p.default||p;await engine.newPlot(el,spec.data,{margin:{l:100,r:24,t:70,b:100},...spec.layout},{responsive:true,displaylogo:false,toImageButtonOptions:{filename:'Serra_do_Rabo_relatorio',format:'png',scale:2}});}).catch(e=>{if(active)E(e.message);});
   return ()=>{active=false;if(engine&&el)engine.purge(el);};
  },[spec]);
- return <>{error&&<p role="alert">{error}</p>}<div ref={ref} style={{width:'100%',minHeight:420}}/></>;
+ return <>{error&&<p role="alert">{error}</p>}<div ref={ref} style={{width:'100%',minHeight:Math.max(420,spec.layout?.height||420)}}/></>;
 }
 function useAsset(access,path,format){
  const [value,V]=useState(null),[error,E]=useState('');
@@ -31,7 +31,7 @@ function Figure({access,entry}){
  const img=useAsset(access,entry.panels[panel].png,'url'),interactive=useAsset(access,entry.interactive,'json');
  return <section className="panel"><h2>Figura {entry.number} — {entry.title}</h2>
   {entry.panels.length>1&&<label>Painel <select value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
-  <p>Arte original da edição de 14/12/2026.</p>
+  <p>Edição gráfica corrigida de 14/12/2026. Identificadores completos e metadados preservados.</p>
   {img.error?<p role="alert">{img.error}</p>:img.value?<a href={img.value} target="_blank" rel="noreferrer"><img src={img.value} alt={'Figura '+entry.number+' do relatório'} style={{display:'block',maxWidth:'100%',margin:'auto'}}/></a>:<p>Carregando figura…</p>}
   <div className="controls"><Download access={access} path={entry.panels[panel].png}>PNG do relatório</Download><Download access={access} path={entry.panels[panel].pdf}>PDF do relatório</Download></div>
   {entry.interactive?<><h3>Exploração interativa dos mesmos dados</h3><p className="small">Visualização dos valores recalculados ou resultados R rastreados. Os diagramas de Venn têm uma representação interativa em barras; os testes e legendas definitivos constam na figura original.</p>
@@ -52,7 +52,7 @@ export default function Page(){
  if(!access)return <main className="loading"><div className="brandmark">ITS</div><p>Verificando acesso e edição técnica…</p></main>;
  const m=access.manifest;
  return <main className="admin-workspace" style={{maxWidth:1200,margin:'auto',padding:'24px 16px'}}>
-  <header><h1>Serra do Rabo · Relatório técnico</h1><p>14/12/2026 · 14 figuras, 22 painéis e 13 tabelas · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
+  <header><h1>Serra do Rabo · Relatório técnico</h1><p>14/12/2026 · 14 figuras, 23 painéis e 13 tabelas · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
   <nav className="controls" aria-label="Conteúdo do relatório"><button aria-pressed={tab==='figures'} onClick={()=>{T('figures');I(0);}}>Figuras interativas e exportações</button><button aria-pressed={tab==='tables'} onClick={()=>{T('tables');I(0);}}>Tabelas do relatório</button></nav>
   <label>{tab==='figures'?'Figura':'Tabela'} <select value={index} onChange={e=>I(Number(e.target.value))}>{m[tab].map((f,i)=><option key={f.number} value={i}>{f.number}{f.title?' — '+f.title:''}</option>)}</select></label>
   {tab==='figures'?<Figure key={index} access={access} entry={m.figures[index]}/>:<Table key={index} access={access} entry={m.tables[index]}/>}
