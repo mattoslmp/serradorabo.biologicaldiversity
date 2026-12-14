@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {PANELS,TABLES,SOURCE,validateManifest,allowedAsset} from '../lib/report14.mjs';
+import {PANELS,TABLES,SOURCE,LAYOUT_REVISION,validateManifest,allowedAsset} from '../lib/report14.mjs';
 const files={};
 function add(p){files[p]='a'.repeat(64);return p}
 const figures=PANELS.map((n,i)=>({number:i+1,title:'Figure '+(i+1),interactive:i?add('interactive/Figura_'+String(i+1).padStart(2,'0')+'.json'):null,panels:Array.from({length:n},(_,j)=>{const p='figures/Figura_'+String(i+1).padStart(2,'0')+(n>1?'_'+String.fromCharCode(65+j):'');return {png:add(p+'.png'),pdf:add(p+'.pdf')}})}));
 const tables=TABLES.map(number=>({number,path:add('tables/Tabela_'+number+'.csv')}));
-const m={schema:'serra-report-14',edition:'2026-12-14',layout_revision:'2026-12-14-M1-LAYOUT2',source_sha256:SOURCE,figures,tables,files};
-assert.equal(validateManifest(m),m);assert.equal(Object.keys(files).length,72);
+const m={schema:'serra-report-14',edition:'2026-12-14',layout_revision:'2026-12-14-M1-LAYOUT2',source_sha256:SOURCE,layout_revision:LAYOUT_REVISION,figures,tables,files};
+assert.equal(validateManifest(m),m);assert.equal(m.figures[1].panels.length,4);assert.throws(()=>validateManifest({...m,layout_revision:'old'}));assert.equal(Object.keys(files).length,72);
 assert.throws(()=>allowedAsset(m,'article/manuscript.docx'));
 assert.throws(()=>allowedAsset(m,'phylogeny/tree.nwk'));
 assert.throws(()=>validateManifest({...m,files:{...files,'article/manuscript.docx':'a'.repeat(64)}}));

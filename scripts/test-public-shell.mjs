@@ -34,8 +34,11 @@ try{
  const cfg=JSON.parse(await readFile('lib/project.json','utf8'));
  const headers={apikey:cfg.publishableKey};
  for(const route of ['object/authenticated','object/public']){
-  const r=await fetch(cfg.supabaseUrl+'/storage/v1/'+route+'/'+cfg.bucket+'/current.json',{headers});
-  if(r.ok)throw Error('Anonymous access to private manifest was permitted');
+  for(const filename of ['current.json','report14-current.json']){
+   const r=await fetch(cfg.supabaseUrl+'/storage/v1/'+route+'/'+cfg.bucket+'/'+filename,{headers});
+   if(r.ok)throw Error('Anonymous access to private manifest was permitted');
+   if(![400,401,403,404].includes(r.status))throw Error('Storage boundary could not be verified: HTTP '+r.status);
+  }
  }
  console.log('PASS: public login and local recovery fallback, 143 geographic boundaries, anonymous scientific storage denied.');
 }finally{await browser?.close();server.kill();if(base)await rm(root,{recursive:true,force:true});}
