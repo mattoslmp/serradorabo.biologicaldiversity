@@ -11,7 +11,7 @@ function Plot({spec}) {
   import('plotly.js-dist-min').then(async p=>{if(!active)return;engine=p.default||p;await engine.newPlot(el,spec.data,{margin:{l:100,r:24,t:70,b:100},...spec.layout},{responsive:true,displaylogo:false,toImageButtonOptions:{filename:'Serra_do_Rabo_relatorio',format:'png',scale:2}});}).catch(e=>{if(active)E(e.message);});
   return ()=>{active=false;if(engine&&el)engine.purge(el);};
  },[spec]);
- return <>{error&&<p role="alert">{error}</p>}<div style={{overflowX:"auto",width:"100%"}}><div ref={ref} style={{width:'100%',minHeight:Math.max(420,spec.layout?.height||420)}}/></>;
+ return <>{error&&<p role="alert">{error}</p>}<div style={{overflowX:"auto",width:"100%"}}><div ref={ref} style={{width:'100%',minWidth:spec.data?.some(x=>x.type==='heatmap')?1000:620,minHeight:Math.max(420,spec.layout?.height||420)}}/></div></>;
 }
 function useAsset(access,path,format){
  const [value,V]=useState(null),[error,E]=useState('');
