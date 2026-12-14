@@ -17,7 +17,7 @@ function add(p,b){asset.set(p,b);files[p]=createHash('sha256').update(b).digest(
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXBsAAAAASUVORK5CYII=','base64');
 const figures=PANELS.map((n,i)=>({number:i+1,title:'Figura teste '+(i+1),interactive:i?add('interactive/Figura_'+String(i+1).padStart(2,'0')+'.json',Buffer.from('[{"title":"Teste","data":[{"type":"bar","x":["A"],"y":[1]}],"layout":{}}]')):null,panels:Array.from({length:n},(_,j)=>{const p='figures/Figura_'+String(i+1).padStart(2,'0')+(n>1?'_'+String.fromCharCode(65+j):'');return {png:add(p+'.png',pixel),pdf:add(p+'.pdf',Buffer.from('%PDF-test'))}})}));
 const tables=TABLES.map(number=>({number,path:add('tables/Tabela_'+number+'.csv',Buffer.from('A,B\n1,2\n'))}));
-const manifest={schema:'serra-report-14',edition:'2026-12-14',layout_revision:'2026-12-14-M1-LAYOUT2',source_sha256:SOURCE,layout_revision:LAYOUT_REVISION,figures,tables,files};
+const manifest={schema:'serra-report-14',edition:'2026-12-14',source_sha256:SOURCE,layout_revision:LAYOUT_REVISION,figures,tables,files};
 let browser;try{
  for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -25,8 +25,8 @@ let browser;try{
  await page.route('**/rest/v1/atlas_public_releases**',r=>r.fulfill({json:{release},headers:{'access-control-allow-origin':'*'}}));
  const requested=[];await page.route('**/storage/v1/object/public/serradorabo-public/**',r=>{const p=r.request().url().split(release+'/')[1];requested.push(p);if(p==='report14_manifest.json')return r.fulfill({json:manifest,headers:{'access-control-allow-origin':'*'}});const body=asset.get(p);return r.fulfill({status:body?200:404,body:body||'',headers:{'access-control-allow-origin':'*'}});});
  await page.goto(site);await page.getByRole('heading',{name:'Serra do Rabo · Relatório técnico'}).waitFor();
- await page.locator('img[alt="Figura 1 do relatório"]').waitFor();assert.equal(await page.getByLabel('Figura',{exact:true}).locator('option').count(),14);
- await page.getByLabel('Figura',{exact:true}).selectOption('1');await page.getByLabel('Painel',{exact:true}).waitFor();assert.equal(await page.getByLabel('Painel',{exact:true}).locator('option').count(),4);await page.getByLabel('Painel',{exact:true}).selectOption('3');await page.getByRole('button',{name:'Tabelas do relatório'}).click();assert.equal(await page.getByLabel('Tabela',{exact:true}).locator('option').count(),13);await page.getByRole('cell',{name:'2',exact:true}).waitFor();
+ await page.locator('img[alt="Figura 1 do relatório"]').waitFor();assert.equal(await page.locator('select[aria-label="Figura"] option').count(),14);
+ await page.getByLabel('Figura',{exact:true}).selectOption('1');await page.getByLabel('Painel',{exact:true}).waitFor();assert.equal(await page.locator('select[aria-label="Painel"] option').count(),4);await page.getByLabel('Painel',{exact:true}).selectOption('3');await page.getByRole('button',{name:'Tabelas do relatório'}).click();assert.equal(await page.locator('select[aria-label="Tabela"] option').count(),13);await page.getByRole('cell',{name:'2',exact:true}).waitFor();
  assert(requested.every(p=>p==='report14_manifest.json'||Object.hasOwn(files,p)));assert.equal(errors.length,0);
  console.log('PASS: approved public fixture shows only report figures/tables, with exact file allowlist.');
 }finally{await browser?.close();server.kill();if(base)await rm(root,{recursive:true,force:true});}

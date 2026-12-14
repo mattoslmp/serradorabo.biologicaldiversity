@@ -30,12 +30,12 @@ function Figure({access,entry}){
  const [panel,P]=useState(0),[graph,G]=useState(0);
  const img=useAsset(access,entry.panels[panel].png,'url'),interactive=useAsset(access,entry.interactive,'json');
  return <section className="panel"><h2>Figura {entry.number} — {entry.title}</h2>
-  {entry.panels.length>1&&<label>Painel <select value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
+  {entry.panels.length>1&&<label>Painel <select aria-label="Painel" value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
   <p>Edição gráfica corrigida de 14/12/2026. Identificadores completos e metadados preservados.</p>
   {img.error?<p role="alert">{img.error}</p>:img.value?<a href={img.value} target="_blank" rel="noreferrer"><img src={img.value} alt={'Figura '+entry.number+' do relatório'} style={{display:'block',maxWidth:'100%',margin:'auto'}}/></a>:<p>Carregando figura…</p>}
   <div className="controls"><Download access={access} path={entry.panels[panel].png}>PNG do relatório</Download><Download access={access} path={entry.panels[panel].pdf}>PDF do relatório</Download></div>
   {entry.interactive?<><h3>Exploração interativa dos mesmos dados</h3><p className="small">Visualização dos valores recalculados ou resultados R rastreados. Nos Venns, a representação interativa em barras preserva as contagens de interseção. Os gráficos de detecção incluem estação, área amostral e geofácies; os perfis por unidade usam os códigos completos das áreas.</p>
-   {interactive.error?<p role="alert">{interactive.error}</p>:interactive.value?.length?<><label>Visualização <select value={graph} onChange={e=>G(Number(e.target.value))}>{interactive.value.map((p,i)=><option key={i} value={i}>{p.title}</option>)}</select></label><Plot spec={interactive.value[graph]}/></>:<p>Carregando dados…</p>}
+   {interactive.error?<p role="alert">{interactive.error}</p>:interactive.value?.length?<><label>Visualização <select aria-label="Visualização" value={graph} onChange={e=>G(Number(e.target.value))}>{interactive.value.map((p,i)=><option key={i} value={i}>{p.title}</option>)}</select></label><Plot spec={interactive.value[graph]}/></>:<p>Carregando dados…</p>}
   </>:<p>Mapa de fonte externa reproduzido como no relatório; clique na imagem para ampliar.</p>}
  </section>;
 }
@@ -54,7 +54,7 @@ export default function Page(){
  return <main className="admin-workspace" style={{maxWidth:1200,margin:'auto',padding:'24px 16px'}}>
   <header><h1>Serra do Rabo · Relatório técnico</h1><p>14/12/2026 · Revisão gráfica LAYOUT2 · 14 figuras, 23 painéis e 13 tabelas · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
   <nav className="controls" aria-label="Conteúdo do relatório"><button aria-pressed={tab==='figures'} onClick={()=>{T('figures');I(0);}}>Figuras interativas e exportações</button><button aria-pressed={tab==='tables'} onClick={()=>{T('tables');I(0);}}>Tabelas do relatório</button></nav>
-  <label>{tab==='figures'?'Figura':'Tabela'} <select value={index} onChange={e=>I(Number(e.target.value))}>{m[tab].map((f,i)=><option key={f.number} value={i}>{f.number}{f.title?' — '+f.title:''}</option>)}</select></label>
+  <label>{tab==='figures'?'Figura':'Tabela'} <select aria-label={tab==='figures'?'Figura':'Tabela'} value={index} onChange={e=>I(Number(e.target.value))}>{m[tab].map((f,i)=><option key={f.number} value={i}>{f.number}{f.title?' — '+f.title:''}</option>)}</select></label>
   {tab==='figures'?<Figure key={index} access={access} entry={m.figures[index]}/>:<Table key={index} access={access} entry={m.tables[index]}/>}
  </main>;
 }
