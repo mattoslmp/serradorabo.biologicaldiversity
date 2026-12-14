@@ -3,6 +3,7 @@ import {Localized} from '../Language';
 import {useEffect,useState} from 'react';
 import {BASE,supabase} from '../../lib/client';
 import {isPublicationAdmin} from '../../lib/publication';
+import {publicReleasePattern} from '../../lib/report14.mjs';
 
 export default function AdminPage(){
   const [authorized,A]=useState(false),[loading,L]=useState(true),
@@ -17,8 +18,9 @@ export default function AdminPage(){
     if(publication.error)throw publication.error;
     if(approved.error)throw approved.error;
     G(publication.data);
-    R(approved.data||[]);
-    Select(publication.data.release||approved.data?.[0]?.release||'');
+    const reportReleases=(approved.data||[]).filter(r=>publicReleasePattern.test(r.release));
+    R(reportReleases);
+    Select(reportReleases.some(r=>r.release===publication.data.release)?publication.data.release:reportReleases[0]?.release||'');
   }
   useEffect(()=>{
     let alive=true;
@@ -34,7 +36,7 @@ export default function AdminPage(){
   },[]);
   async function change(enabled){
     if(!authorized||busy)return;
-    if(enabled&&!selected){S('Nenhuma entrega pública revisada foi aprovada. A área privada permanece protegida.');return;}
+    if(enabled&&!publicReleasePattern.test(selected)){S('Nenhuma entrega pública revisada foi aprovada. A área privada permanece protegida.');return;}
     if(enabled&&!window.confirm('Publicar somente a entrega previamente aprovada para acesso sem login?'))return;
     B(true);S('');
     try{

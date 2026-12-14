@@ -1,3 +1,11 @@
+# Serra do Rabo — portal restrito à edição técnica 14/12/2026
+
+O portal aceita somente o catálogo `serra-report-14`: 14 figuras (22 painéis), PNG/PDF extraídos da edição final, 13 tabelas e dados interativos associados. Não é permitido servir o catálogo histórico, filogenia, artigo, documentos auxiliares ou inputs brutos pela interface. O código e os materiais científicos permanecem no repositório privado ITV-rel1-2026. O acesso privado permanece condicionado à sessão e à associação em atlas_members; uma publicação pública exige aprovação prévia e uma release `public-report14-*` válida. Sem a nova entrega validada, não há fallback para o catálogo histórico. Os dados no armazenamento antigo não são apagados por uma alteração de interface; sua revogação exige revisão administrativa do armazenamento e políticas existentes.
+
+O pacote da edição é gerado no repositório privado em `publication/report14/`. Os downloads passam por allowlist e SHA-256. Nenhum dado científico ou credencial privilegiada é incluído no build estático.
+
+---
+
 # Serra do Rabo · Biological Diversity
 
 [Abrir o Atlas](https://mattoslmp.github.io/serradorabo.biologicaldiversity/)

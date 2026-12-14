@@ -1,40 +1,60 @@
 'use client';
-import {Localized} from './Language';
-import {useState,useEffect} from 'react';
-import Atlas from './Atlas';
-import {member,BASE} from '../lib/client';
-import {publicationStatus,loadReviewedPublicAtlas} from '../lib/publication';
+import {useEffect,useState,useRef} from 'react';
+import {BASE,signOut} from '../lib/client';
+import {reportAccess} from '../lib/report14Client';
+import Papa from 'papaparse';
 
+function Plot({spec}) {
+ const ref=useRef(null);
+ const [error,E]=useState('');
+ useEffect(()=>{let active=true,engine;const el=ref.current;E('');
+  import('plotly.js-dist-min').then(async p=>{if(!active)return;engine=p.default||p;await engine.newPlot(el,spec.data,{margin:{l:100,r:24,t:70,b:100},...spec.layout},{responsive:true,displaylogo:false,toImageButtonOptions:{filename:'Serra_do_Rabo_relatorio',format:'png',scale:2}});}).catch(e=>{if(active)E(e.message);});
+  return ()=>{active=false;if(engine&&el)engine.purge(el);};
+ },[spec]);
+ return <>{error&&<p role="alert">{error}</p>}<div ref={ref} style={{width:'100%',minHeight:420}}/></>;
+}
+function useAsset(access,path,format){
+ const [value,V]=useState(null),[error,E]=useState('');
+ useEffect(()=>{let active=true,url;V(null);E('');if(!path)return;
+  (async()=>{const b=await access.read(path);let v;if(format==='url'){url=URL.createObjectURL(b);v=url;}else if(format==='json')v=JSON.parse(await b.text());else v=Papa.parse((await b.text()).replace(/^\uFEFF/,''),{skipEmptyLines:true}).data;
+   if(active)V(v);else if(url)URL.revokeObjectURL(url);
+  })().catch(e=>{if(active)E(e.message);});
+  return ()=>{active=false;if(url)URL.revokeObjectURL(url);};
+ },[access,path,format]);return {value,error};
+}
+function Download({access,path,children}){
+ const [busy,B]=useState(false),[error,E]=useState('');
+ return <><button disabled={busy} onClick={async()=>{B(true);E('');try{const b=await access.read(path);const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){E(e.message);}finally{B(false);}}}>{busy?'Verificando…':children}</button>{error&&<p role="alert">{error}</p>}</>;
+}
+function Figure({access,entry}){
+ const [panel,P]=useState(0),[graph,G]=useState(0);
+ const img=useAsset(access,entry.panels[panel].png,'url'),interactive=useAsset(access,entry.interactive,'json');
+ return <section className="panel"><h2>Figura {entry.number} — {entry.title}</h2>
+  {entry.panels.length>1&&<label>Painel <select value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
+  <p>Arte original da edição de 14/12/2026.</p>
+  {img.error?<p role="alert">{img.error}</p>:img.value?<a href={img.value} target="_blank" rel="noreferrer"><img src={img.value} alt={'Figura '+entry.number+' do relatório'} style={{display:'block',maxWidth:'100%',margin:'auto'}}/></a>:<p>Carregando figura…</p>}
+  <div className="controls"><Download access={access} path={entry.panels[panel].png}>PNG do relatório</Download><Download access={access} path={entry.panels[panel].pdf}>PDF do relatório</Download></div>
+  {entry.interactive?<><h3>Exploração interativa dos mesmos dados</h3><p className="small">Visualização dos valores recalculados ou resultados R rastreados. Os diagramas de Venn têm uma representação interativa em barras; os testes e legendas definitivos constam na figura original.</p>
+   {interactive.error?<p role="alert">{interactive.error}</p>:interactive.value?.length?<><label>Visualização <select value={graph} onChange={e=>G(Number(e.target.value))}>{interactive.value.map((p,i)=><option key={i} value={i}>{p.title}</option>)}</select></label><Plot spec={interactive.value[graph]}/></>:<p>Carregando dados…</p>}
+  </>:<p>Mapa de fonte externa reproduzido como no relatório; clique na imagem para ampliar.</p>}
+ </section>;
+}
+function Table({access,entry}){
+ const data=useAsset(access,entry.path,'csv');
+ return <section className="panel"><h2>Tabela {entry.number}</h2><Download access={access} path={entry.path}>Exportar CSV</Download>
+ {data.error?<p role="alert">{data.error}</p>:data.value?<div className="scrolltable"><table><thead><tr>{data.value[0].map((v,i)=><th key={i}>{v}</th>)}</tr></thead><tbody>{data.value.slice(1).map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} style={{whiteSpace:'pre-wrap'}}>{v}</td>)}</tr>)}</tbody></table></div>:<p>Carregando tabela…</p>}
+ </section>;
+}
 export default function Page(){
-  const [state,S]=useState({loading:true,mode:null,data:null,error:''});
-  useEffect(()=>{
-    let active=true;
-    async function boot(){
-      try{
-        // An approved public release can be read without a session.
-        const setting=await publicationStatus();
-        if(setting.enabled){
-          const data=await loadReviewedPublicAtlas(setting.release);
-          if(active)S({loading:false,mode:'public',data,error:''});
-          return;
-        }
-      }catch(error){
-        // Fail closed: never expose private data as a fallback for public errors.
-        if(active)S({loading:false,mode:'public_error',data:null,error:error.message});
-        return;
-      }
-      try{
-        if(await member()){if(active)S({loading:false,mode:'private',data:null,error:''});}
-        else location.replace(BASE+'/login/');
-      }catch{location.replace(BASE+'/login/');}
-    }
-    boot();
-    return ()=>{active=false;};
-  },[]);
-  if(state.mode==='public_error')
-    return <Localized><main className="loading"><h1>Serra do Rabo</h1>
-      <p>Publicação pública temporariamente indisponível.</p>
-      <p role="alert">{state.error}</p><a href={BASE+'/login/'}>Entrar na área restrita</a></main></Localized>;
-  if(state.loading)return <Localized><main className="loading"><div className="brandmark">ITS</div><p>Verificando a modalidade de acesso…</p></main></Localized>;
-  return <Localized><Atlas publicMode={state.mode==='public'} initialData={state.data}/></Localized>;
+ const [access,A]=useState(null),[error,E]=useState(''),[tab,T]=useState('figures'),[index,I]=useState(0);
+ useEffect(()=>{let active=true;reportAccess().then(x=>{if(!active)return;if(!x)location.replace(BASE+'/login/');else A(x);}).catch(e=>{if(active)E(e.message);});return()=>{active=false;};},[]);
+ if(error)return <main className="loading"><h1>Serra do Rabo</h1><p role="alert">{error}</p><a href={BASE+'/login/'}>Entrar na área restrita</a></main>;
+ if(!access)return <main className="loading"><div className="brandmark">ITS</div><p>Verificando acesso e edição técnica…</p></main>;
+ const m=access.manifest;
+ return <main className="admin-workspace" style={{maxWidth:1200,margin:'auto',padding:'24px 16px'}}>
+  <header><h1>Serra do Rabo · Relatório técnico</h1><p>14/12/2026 · 14 figuras, 22 painéis e 13 tabelas · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
+  <nav className="controls" aria-label="Conteúdo do relatório"><button aria-pressed={tab==='figures'} onClick={()=>{T('figures');I(0);}}>Figuras interativas e exportações</button><button aria-pressed={tab==='tables'} onClick={()=>{T('tables');I(0);}}>Tabelas do relatório</button></nav>
+  <label>{tab==='figures'?'Figura':'Tabela'} <select value={index} onChange={e=>I(Number(e.target.value))}>{m[tab].map((f,i)=><option key={f.number} value={i}>{f.number}{f.title?' — '+f.title:''}</option>)}</select></label>
+  {tab==='figures'?<Figure key={index} access={access} entry={m.figures[index]}/>:<Table key={index} access={access} entry={m.tables[index]}/>}
+ </main>;
 }
