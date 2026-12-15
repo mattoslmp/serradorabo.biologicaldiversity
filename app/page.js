@@ -28,21 +28,36 @@ function DataTable({access,entry}){
  </details>;
 }
 function PanelProvenance({access,panel}){
- if(!panel.data||access.mode!=='private')return <p className="small">As tabelas e os scripts associados a cada painel estarão disponíveis na edição privada LAYOUT5 validada.</p>;
+ if(!panel.data||access.mode!=='private')return <p className="small">As tabelas e os scripts associados a cada painel estarão disponíveis na edição privada validada.</p>;
  return <div style={{marginTop:20}}><h3>Dados e reprodutibilidade</h3>
   {panel.data.map(entry=><DataTable key={entry.path} access={access} entry={entry}/>)}
   <dl><dt><strong>Input — dados de entrada</strong></dt><dd>{panel.input}</dd><dt><strong>Output — resultado</strong></dt><dd>{panel.output}</dd><dt><strong>Scripts utilizados</strong></dt><dd>{panel.source_files}</dd></dl>
   <Download access={access} path={panel.script}>Baixar código científico R e Python (ZIP)</Download>
  </div>;
 }
-function Figure({access,entry}){
- const [panel,P]=useState(0),p=entry.panels[panel],img=useAsset(access,p.png,'url');
- return <section className="panel" aria-label={'Figura '+entry.number+' — '+entry.title}>
- {entry.panels.length>1&&<label>Painel <select aria-label="Painel" value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
- <figure style={{margin:'16px 0'}}>{img.error?<p role="alert">{img.error}</p>:img.value?<a href={img.value} target="_blank" rel="noreferrer"><img src={img.value} alt={'Figura '+entry.number+' do relatório'} style={{display:'block',maxWidth:'100%',margin:'auto'}}/></a>:<p>Carregando figura…</p>}
+function Panel({access,entry,panel}){
+ const p=entry.panels[panel],img=useAsset(access,p.png,'url');
+ return <div style={{minWidth:0}}>
+ <figure style={{margin:'16px 0'}}>{img.error?<p role="alert">{img.error}</p>:img.value?<a href={img.value} target="_blank" rel="noreferrer"><img src={img.value} alt={entry.number===2 && p.caption ? 'Figura 2'+p.caption : 'Figura '+entry.number+' do relatório'} style={{display:'block',maxWidth:'100%',margin:'auto'}}/></a>:<p>Carregando figura…</p>}
  <figcaption><strong>Figura {entry.number}{entry.panels.length>1?String.fromCharCode(65+panel):''} — {entry.title}</strong>{(p.caption||entry.captions?.[panel])&&<p>{p.caption||entry.captions[panel]}</p>}</figcaption></figure>
- <div className="controls"><Download access={access} path={p.png}>PNG do relatório</Download><Download access={access} path={p.pdf}>PDF do relatório</Download></div>
+ <div className="controls"><Download access={access} path={p.png}>PNG do painel</Download><Download access={access} path={p.pdf}>PDF do painel</Download></div>
  <PanelProvenance key={p.png} access={access} panel={p}/>
+ </div>;
+}
+function Figure({access,entry}){
+ const [panel,P]=useState(0);
+ const paired=entry.number===2&&access.manifest.layout_revision===LAYOUT_REVISION;
+ return <section className="panel" aria-label={'Figura '+entry.number+' — '+entry.title}>
+ {paired ? ['Famílias','Gêneros'].map((label,row)=>
+  <section className="report-pair" key={label} aria-label={label}>
+   <h2>{label}</h2>
+   <div className="report-pair-grid">{[2*row,2*row+1].map(i=>
+    <Panel key={i} access={access} entry={entry} panel={i}/>)}</div>
+  </section>
+ ) : <>
+  {entry.panels.length>1&&<label>Painel <select aria-label="Painel" value={panel} onChange={e=>P(Number(e.target.value))}>{entry.panels.map((_,i)=><option key={i} value={i}>{String.fromCharCode(65+i)}</option>)}</select></label>}
+  <Panel key={panel} access={access} entry={entry} panel={panel}/>
+ </>}
  </section>;
 }
 export default function Page(){
@@ -52,8 +67,8 @@ export default function Page(){
  if(!access)return <main className="loading"><div className="brandmark">ITS</div><p>Verificando acesso e edição técnica…</p></main>;
  const m=access.manifest;
  return <main className="admin-workspace" style={{maxWidth:1200,margin:'auto',padding:'24px 16px'}}>
-  <header><h1>Serra do Rabo · Relatório técnico</h1><p>14/12/2026 · Revisão gráfica {m.layout_revision.split('-').at(-1)} · 14 figuras, 23 painéis · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
-  {m.layout_revision!==LAYOUT_REVISION&&<p role="status" className="note">Revisão anterior verificada. A LAYOUT5 com taxonomia WCVP e tabelas por painel será exibida somente após a publicação privada validada.</p>}
+  <header><h1>Serra do Rabo · Relatório técnico</h1><p>{m.edition.split('-').reverse().join('/')} · {m.layout_revision===LAYOUT_REVISION?'Figura 2 por nível taxonômico':'Edição anterior'} · 14 figuras, 23 painéis · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
+  {m.layout_revision!==LAYOUT_REVISION&&<p role="status" className="note">Revisão anterior verificada. As letras da Figura 2 seguem a edição anterior. A revisão de 15/12 agrupa famílias em 2A e 2B e gêneros em 2C e 2D.</p>}
   <label>Figura <select aria-label="Figura" value={index} onChange={e=>I(Number(e.target.value))}>{m.figures.map((f,i)=><option key={f.number} value={i}>{f.number} — {f.title}</option>)}</select></label>
   <Figure key={index} access={access} entry={m.figures[index]}/>
  </main>;

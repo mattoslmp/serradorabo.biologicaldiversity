@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {PANELS,TABLES,SOURCE,LAYOUT_REVISION,LEGACY_LAYOUT,validateManifest,allowedAsset} from '../lib/report14.mjs';
+import {PANELS,TABLES,SOURCE,LAYOUT_REVISION,LAST_PROVENANCE,LEGACY_LAYOUT,validateManifest,allowedAsset} from '../lib/report14.mjs';
 const files={};
 function add(p){files[p]='a'.repeat(64);return p}
 const figures=PANELS.map((n,i)=>({number:i+1,title:'Figure '+(i+1),captions:Array.from({length:n},(_,j)=>'Painel '+(j+1)),interactive:i?add('interactive/Figura_'+String(i+1).padStart(2,'0')+'.json'):null,panels:Array.from({length:n},(_,j)=>{const p='figures/Figura_'+String(i+1).padStart(2,'0')+(n>1?'_'+String.fromCharCode(65+j):'');return {png:add(p+'.png'),pdf:add(p+'.pdf')}})}));
@@ -19,9 +19,22 @@ const freshFigures=PANELS.map((n,i)=>({number:i+1,title:'Figura '+(i+1),panels:A
  const stem='Figura_'+String(i+1).padStart(2,'0')+(n>1?'_'+String.fromCharCode(65+j):'');
  return {png:put('figures/'+stem+'.png'),pdf:put('figures/'+stem+'.pdf'),caption:'Legenda',input:'Entrada',output:'Saída',source_files:'script.py',script:'scripts/report14_source.zip',data:Array.from({length:counts[i][j]},(_,k)=>({label:'Tabela',path:put('data/'+stem+'_'+String(k+1).padStart(2,'0')+'.csv')}))};
 })}));
-const fresh={schema:'serra-report-14-provenance',edition:'2026-12-14',source_sha256:SOURCE,layout_revision:LAYOUT_REVISION,figures:freshFigures,files:freshFiles};
+const fresh={schema:'serra-report-14-provenance',edition:'2026-12-14',source_sha256:SOURCE,layout_revision:LAST_PROVENANCE,figures:freshFigures,files:freshFiles};
 assert.equal(validateManifest(fresh),fresh);assert.equal(Object.keys(freshFiles).length,108);
 assert.throws(()=>validateManifest({...fresh,files:{...freshFiles,'raw/ASVs.csv':'b'.repeat(64)}}));
 const malicious=structuredClone(fresh);malicious.figures[0].panels[0].data[0].path='../raw.csv';assert.throws(()=>validateManifest(malicious));
 assert.throws(()=>allowedAsset(fresh,'article/manuscript.docx'));
 console.log('PASS LAYOUT5: 23 panels, 61 associated data CSVs and one source archive; reject unexpected paths.');
+
+const ordered=structuredClone(fresh);
+ordered.layout_revision=LAYOUT_REVISION;
+ordered.edition='2026-12-15';
+const captions=['A: famílias por área amostral e estação.','B: famílias por geofácies e estação.','C: gêneros por área amostral e estação.','D: gêneros por geofácies e estação.'];
+ordered.figures[1].panels.forEach((p,i)=>Object.assign(p,{rank:i<2?'Family':'Genus',view:i%2?'Geoambiente':'Sample_Area',caption:captions[i]}));
+assert.equal(validateManifest(ordered),ordered);
+for(const key of ['rank','view','caption','png']){
+ const wrong=structuredClone(ordered);
+ wrong.figures[1].panels[1][key]=ordered.figures[1].panels[2][key];
+ assert.throws(()=>validateManifest(wrong));
+}
+console.log('PASS report 2A/B families and 2C/D genera, including swapped metadata rejection.');

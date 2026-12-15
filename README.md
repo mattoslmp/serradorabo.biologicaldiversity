@@ -1,12 +1,8 @@
-# Serra do Rabo — revisão gráfica LAYOUT2
+# Serra do Rabo — relatório técnico de 15/12/2026
 
-Catálogo estrito do relatório M1: 14 figuras, 23 painéis (inclui 2D, famílias por geofácies) e 13 tabelas, com dados interativos provenientes do mesmo processamento científico. Validação exige `layout_revision=2026-12-14-M1-LAYOUT2`; nenhum catálogo histórico é usado como fallback. A publicação é autenticada por padrão, via workflow do repositório científico privado. Os dados, o artigo, os heatmaps quantitativos adicionais e os scripts científicos não são copiados para GitHub Pages.
+A edição privada `2026-12-15-M1-PIMBA-FIG2-AB-CD` apresenta 14 figuras e 23 painéis. A Figura 2 reúne famílias (2A e 2B) e gêneros (2C e 2D). Cada par começa pela área amostral e termina com as geofácies. A galeria preserva as letras que estão nas imagens. Edições anteriores conservam o seletor de painéis e o aviso de versão.
 
----
-
-# Serra do Rabo — portal restrito à edição técnica 14/12/2026
-
-O portal aceita somente o catálogo `serra-report-14`: 14 figuras (22 painéis), PNG/PDF extraídos da edição final, 13 tabelas e dados interativos associados. Não é permitido servir o catálogo histórico, filogenia, artigo, documentos auxiliares ou inputs brutos pela interface. O código e os materiais científicos permanecem no repositório privado ITV-rel1-2026. O acesso privado permanece condicionado à sessão e à associação em atlas_members; uma publicação pública exige aprovação prévia e uma release `public-report14-*` válida. Sem a nova entrega validada, não há fallback para o catálogo histórico. Os dados no armazenamento antigo não são apagados por uma alteração de interface; sua revogação exige revisão administrativa do armazenamento e políticas existentes.
+O validador confere a letra, a legenda, o agrupamento, o nível taxonômico e os caminhos dos arquivos. A edição com tabelas de dados e código é exclusiva para membros autenticados. A interface pública contém apenas o código de apresentação.
 
 O pacote da edição é gerado no repositório privado em `publication/report14/`. Os downloads passam por allowlist e SHA-256. Nenhum dado científico ou credencial privilegiada é incluído no build estático.
 
