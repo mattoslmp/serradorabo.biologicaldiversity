@@ -10,7 +10,7 @@ import RegionalOverlap from './RegionalOverlap';
 import {IdentityLegend,PlateauVenn,OccupancyReview,RegionalVenn} from './IdentityReview';
 
 export default function Floristica({comparison, Table, metadata=[],edition}) {
-  const [names,setNames]=useState('WCVP v16');
+  const [names,setNames]=useState(comparison?.field_mode||'WCVP v16');
   const [scope,setScope]=useState('Regional');
   const [level,setLevel]=useState('Espécie');
   const [evidence,setEvidence]=useState('Compartilhado');
@@ -18,9 +18,9 @@ export default function Floristica({comparison, Table, metadata=[],edition}) {
   const rows=comparison.taxons.filter(row=>row.Tratamento===names && row.Nivel===level && (evidence==='Todos'||row.Evidencia===evidence));
   return <Localized><section className="panel">
     <h2>ITS do solo e inventário florístico</h2>
-    <p>ITS do solo e inventário da Lume Ambiental, por nível taxonômico e escala.</p>{comparison.identity_review_error&&<p role="alert">Exibindo a série histórica. A revisão de identidade está indisponível.</p>}
+    <p>ITS do solo e inventário da Lume Ambiental, por nível taxonômico e escala.{comparison.field_mode&&' A análise principal preserva os nomes do PIMBA e concilia somente os registros de campo. A opção WCVP v16 concilia as duas fontes para comparação.'}</p>{comparison.identity_review_error&&<p role="alert">Exibindo a série histórica. A revisão de identidade está indisponível.</p>}
     <h3>Concordância por escala</h3>
-    <label>Tratamento nomenclatural <select aria-label="Tratamento nomenclatural" value={names} onChange={e=>setNames(e.target.value)}><option value="WCVP v16">WCVP v16</option><option value="Original">Original</option></select></label>
+    <label>Tratamento nomenclatural <select aria-label="Tratamento nomenclatural" value={names} onChange={e=>setNames(e.target.value)}>{comparison.field_mode&&<option value={comparison.field_mode}>{comparison.field_mode}</option>}<option value="WCVP v16">WCVP v16</option><option value="Original">Original</option></select></label>
     <label>Escala <select value={scope} onChange={e=>setScope(e.target.value)}>{['Regional',...new Set(comparison.resumo.map(r=>r.Escala).filter(s=>s!=='Regional'))].map(s=><option key={s}>{s}</option>)}</select></label><Table key={names+scope} rows={comparison.resumo.filter(r=>r.Tratamento===names&&r.Escala===scope)} name="concordancia_por_escala.csv"/>
     <h3>Evidências por táxon no inventário regional</h3>
     <label>Nível <select value={level} onChange={e=>setLevel(e.target.value)}>{['Família','Gênero','Espécie'].map(x=><option key={x}>{x}</option>)}</select></label>{' '}

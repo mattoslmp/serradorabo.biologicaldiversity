@@ -1,6 +1,8 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {useLocale} from './Language';
+import {reportFigures} from '../lib/atlasReport.mjs';
+import {useAsset,Download,PanelProvenance} from './ReportAssets';
 import {supabase} from '../lib/client';
 
 const activeFiles=new Map();
@@ -76,11 +78,38 @@ function FigureDownloads({scope,figure,page,source,en}){
   {assets?.error&&<button onClick={()=>retry(n=>n+1)}>{en?'Retry download':'Tentar baixar novamente'}</button>}
  </div>;
 }
+function CurrentImage({access,path,alt,en,paired=false}){
+ const image=useAsset(access,path,'url');
+ if(image.error)return <span role="alert">{image.error}</span>;
+ if(!image.value)return <span aria-busy="true">{en?'Loading…':'Carregando…'}</span>;
+ const img=<img loading="lazy" src={image.value} alt={alt} style={paired?{minWidth:0}:undefined}/>;
+ return paired?<a href={image.value} target="_blank" rel="noreferrer">{img}</a>:img;
+}
+
+function CurrentPage({figure,panels,access,en}){
+ const paired=panels.length>1;
+ return <>
+  <div className="figure-full">
+   <div style={paired?{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,390px),1fr))',gap:12,breakInside:'avoid'}:undefined}>
+    {panels.map(p=><div key={p.png}>
+     <CurrentImage access={access} path={p.png} alt={(en?'Figure ':'Figura ')+p.label+' · '+(p.caption?.replace(/^[A-Z]:\s*/,'')||figure.pt)} en={en} paired={paired}/>
+     {p.caption&&<p className="small">{p.caption}</p>}
+    </div>)}
+   </div>
+  </div>
+  <div className="controls figure-downloads">
+   {panels.map(p=>['png','pdf'].map(ext=><Download key={p[ext]} access={access} path={p[ext]}>↓ {paired?p.label+' ':''}{ext.toUpperCase()}</Download>))}
+  </div>
+  {panels.filter(p=>p.script).map(p=><details key={p.png}><summary>{en?'Methods and source files':'Métodos e arquivos de origem'} · {p.label}</summary>
+   <PanelProvenance access={access} panel={p}/></details>)}
+ </>;
+}
+
 export default function ReviewedFigures({data,initialNumber}){
- const locale=useLocale(),en=locale==='en',index=data.review_edition?.figures||[];
- const scope={matrix:data.review_matrix_sha256,source:data.identity_review.source_sha256};
+ const locale=useLocale(),en=locale==='en',access=data.reportAccess,index=reportFigures(access?.manifest,data.review_edition?.figures);
+ const scope={matrix:data.review_matrix_sha256,source:data.identity_review?.source_sha256};
  const [selectedSource,chooseSource]=useState(null),[selected,choose]=useState(initialNumber||null),[page,setPage]=useState(0);
- const source=initialNumber?'report':selectedSource||(en?'article':'report');
+ const source=initialNumber?'report':selectedSource||(en&&index.some(f=>f.source==='article')?'article':'report');
  const choices=index.filter(entry=>entry.source===source);
  const figure=choices.find(entry=>entry.number===selected);
  const pageIndex=Math.min(page,Math.max(0,(figure?.pages.length||1)-1));
@@ -89,13 +118,14 @@ export default function ReviewedFigures({data,initialNumber}){
  return <section translate="no" lang={en?'en':'pt-BR'}>
   {!initialNumber&&<div className="controls"><label>{en?'Document':'Documento'} <select value={source} onChange={e=>switchSource(e.target.value)}>
    <option value="report">{en?'Technical report (Portuguese)':'Relatório técnico (português)'}</option>
-   <option value="article">{en?'Manuscript (English)':'Artigo (inglês)'}</option></select></label></div>}
+   <option value="article" disabled={!index.some(f=>f.source==='article')}>{en?'Manuscript (English)':'Artigo (inglês)'}</option></select></label></div>}
   {figure?<>{!initialNumber&&<button onClick={()=>{choose(null);setPage(0)}}>{en?'← All figures':'← Todas as figuras'}</button>}
    <h3>{title(figure)}</h3>
-   {figure.pages.length>1&&<div className="controls"><label>{en?'Panel':'Prancha'} <select value={pageIndex} onChange={e=>setPage(Number(e.target.value))}>{figure.pages.map((p,i)=><option key={p.sha256} value={i}>{i+1} / {figure.pages.length}</option>)}</select></label></div>}
+   {figure.pages.length>1&&<div className="controls"><label>{en?'Panel':'Prancha'} <select value={pageIndex} onChange={e=>setPage(Number(e.target.value))}>{figure.pages.map((p,i)=><option key={p.sha256||p[0].png} value={i}>{figure.current?p.map(x=>x.label).join(' + '):(i+1)+' / '+figure.pages.length}</option>)}</select></label></div>}
+   {figure.current?<CurrentPage key={figure.pages[pageIndex][0].png} figure={figure} panels={figure.pages[pageIndex]} access={access} en={en}/>:<>
    <div className="figure-full"><Artwork scope={scope} sha={figure.pages[pageIndex].sha256} en={en} alt={title(figure)}/></div>
-   <FigureDownloads key={source+':'+figure.number} scope={scope} figure={figure} page={pageIndex} source={source} en={en}/>
+   <FigureDownloads key={source+':'+figure.number} scope={scope} figure={figure} page={pageIndex} source={source} en={en}/></>}
   </>:<div className="figure-grid">{choices.map(f=><button className="figure-card" key={f.number} onClick={()=>{chooseSource(source);choose(f.number);setPage(0)}}>
-   <Artwork scope={scope} sha={f.thumbnail} alt={title(f)} en={en}/><h3>{title(f)}</h3></button>)}</div>}
+   {f.current?<CurrentImage path={f.thumbnail} access={access} alt={title(f)} en={en}/>:<Artwork scope={scope} sha={f.thumbnail} alt={title(f)} en={en}/>}<h3>{title(f)}</h3></button>)}</div>}
  </section>;
 }

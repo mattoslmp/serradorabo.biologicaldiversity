@@ -82,3 +82,17 @@ assert.equal(Object.keys(gallery.files).length,47);
 assert.throws(()=>allowedAsset(gallery,'data/Figura_02_B_01.csv'));
 assert.throws(()=>validateManifest({...gallery,files:{...gallery.files,'data/Figura_02_B_01.csv':'a'.repeat(64)}}));
 console.log('PASS members-only image gallery denies all CSV and raw paths.');
+
+// Replacing the report must not mix historical report numbers into the gallery.
+const {reportFigures}=await import('../lib/atlasReport.mjs');
+const article={source:'article',number:'1',pages:[]};
+const previous=[article,{source:'report',number:'99',pages:[]}];
+const cards=reportFigures(gallery,previous);
+assert.equal(cards.length,15);
+assert.equal(cards.at(-1),article);
+const report=cards.filter(c=>c.source==='report');
+assert.deepEqual(report.flatMap(c=>c.pages.flat().map(p=>p.png)),gallery.figures.flatMap(f=>f.panels.map(p=>p.png)));
+assert.deepEqual(report[1].pages.map(group=>group.map(p=>p.label)),[['2A','2B'],['2C','2D']]);
+assert.equal(reportFigures(m)[1].pages.length,4);
+assert.equal(reportFigures(null,previous),previous);
+console.log('PASS Atlas report order, rank pairs, historical fallback and independent article gallery.');

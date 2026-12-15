@@ -42,3 +42,23 @@ for(const [identity,expected] of [[98,'Species'],[97.999,'Genus'],[95,'Genus'],[
 }
 if(finestAssignment({...branch,Species:'unassigned',Genus:''},100).rank!=='Family')throw Error('Missing lineage fallback');
 if(finestAssignment({},100).rank!==null||finestAssignment(branch,NaN).rank!==null)throw Error('Unverified name or score');
+
+// A field synonym can match an eligible name without relabelling a molecular ASV.
+const alias={Family:'Fabaceae',Genus:'Alias',Species:'Alias alba',S1:'x',S2:'x',S3:'x'};
+const resolved={Status:'Resolvido',WCVP_ID:'X',Species_WCVP:alias.Species,Genus_WCVP:alias.Genus,Family_WCVP:alias.Family};
+const crosswalk=[...w.map((line,i)=>i===2?{...line,...resolved}:line),{...alias,...resolved}];
+const evidenceRows=detail.map(x=>({...x,Taxon:alias[{'Família':'Family','Gênero':'Genus','Espécie':'Species'}[x.Nivel]]}));
+const fieldInput={regional:[alias],collections:[]};
+const fieldResult=reviewFloristica(r,old,evidenceRows,crosswalk,fieldInput);
+const sharedField=fieldResult.taxons.filter(x=>x.Tratamento===fieldResult.field_mode&&x.Evidencia==='Compartilhado');
+assert.deepEqual(sharedField.map(x=>x.Taxon),['Fabaceae','Genusa','Genusa cana']);
+assert.equal(alias.Species,'Alias alba');
+assert.throws(()=>reviewFloristica(r,old,evidenceRows,crosswalk,{regional:[{...alias,S1:''}],collections:[]}));
+const {fieldReconciler}=await import('../lib/fieldComparison.mjs');
+const refs=new Map([[JSON.stringify([alias.Family,alias.Genus,alias.Species]),crosswalk.at(-1)]]);
+const lineage=[{names:taxonomy.c,id:'c',a:resolved},{names:taxonomy.d,id:'d',a:resolved}];
+const policy={Family:90,Genus:95,Species:98};
+assert.equal(fieldReconciler(refs,lineage,{c:99,d:99},policy)(alias).Species,alias.Species);
+assert.equal(fieldReconciler(refs,lineage,{c:96,d:96},policy)(alias).Species,alias.Species);
+assert.equal(fieldReconciler(refs,lineage,{c:99,d:96},policy)({...alias,Qualificada:true}).Species,'');
+console.log('PASS field-only reconciliation, rank eligibility, ambiguous synonyms and qualified determinations.');
