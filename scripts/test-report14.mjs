@@ -38,3 +38,35 @@ for(const key of ['rank','view','caption','png']){
  assert.throws(()=>validateManifest(wrong));
 }
 console.log('PASS report 2A/B families and 2C/D genera, including swapped metadata rejection.');
+
+// Synthetic data only. Exercise the member channel and its integrity checks.
+const {memberReport}=await import('../lib/reportMember.mjs');
+const {createHash}=await import('node:crypto');
+const digest=b=>createHash('sha256').update(b).digest('hex');
+const example=structuredClone(ordered);
+const assetPath=example.figures[1].panels[1].png;
+const bytes=Buffer.from('synthetic member file');
+const hash=digest(bytes);
+example.files[assetPath]=hash;
+const payload=Buffer.from(JSON.stringify(example));
+const mh=digest(payload);
+const edition={manifest:{release:'report14-'+mh.slice(0,16),manifest_sha256:mh}};
+const parts=new Map([[mh,[{part:0,content:payload.toString('base64')}]],[hash,[
+ {part:0,content:bytes.subarray(0,6).toString('base64')},{part:1,content:bytes.subarray(6).toString('base64')}
+]]]);
+function testClient(row){
+ return {from:table=>({select:()=>({eq:(field,value)=>({
+  maybeSingle:()=>({data:table==='atlas_floristic_edition'&&value===LAYOUT_REVISION?row:null}),
+  order:()=>({data:table==='atlas_floristic_file'&&field==='sha256'?parts.get(value):null})
+ })})})};
+}
+assert.equal(await memberReport(testClient(null)),null);
+const privateReport=await memberReport(testClient(edition));
+assert.equal(privateReport.mode,'private');
+assert.equal(await (await privateReport.read(assetPath)).text(),bytes.toString());
+await assert.rejects(privateReport.read('../invalid'));
+parts.get(hash)[1].content='ZmFrZQ==';
+await assert.rejects(privateReport.read(assetPath));
+parts.get(hash).shift();
+await assert.rejects(privateReport.read(assetPath));
+console.log('PASS private edition, parts, membership fallback and digest validation.');

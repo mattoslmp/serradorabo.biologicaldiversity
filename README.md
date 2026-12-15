@@ -4,6 +4,8 @@ A edição privada `2026-12-15-M1-PIMBA-FIG2-AB-CD` apresenta 14 figuras e 23 pa
 
 O validador confere a letra, a legenda, o agrupamento, o nível taxonômico e os caminhos dos arquivos. A edição com tabelas de dados e código é exclusiva para membros autenticados. A interface pública contém apenas o código de apresentação.
 
+Para membros autenticados, o cliente consulta o catálogo da revisão ativa em `atlas_floristic_edition` e recupera as partes ordenadas de `atlas_floristic_file`. A conferência SHA-256 precede a exibição. Sem registro para a revisão, a rota anterior do Storage permanece disponível. O acesso público continua limitado às edições previamente aprovadas.
+
 O pacote da edição é gerado no repositório privado em `publication/report14/`. Os downloads passam por allowlist e SHA-256. Nenhum dado científico ou credencial privilegiada é incluído no build estático.
 
 ---
