@@ -29,10 +29,10 @@ function DataTable({access,entry}){
 }
 function PanelProvenance({access,panel}){
  if(!panel.data||access.mode!=='private')return <p className="small">As tabelas e os scripts associados a cada painel estarão disponíveis na edição privada validada.</p>;
- return <div style={{marginTop:20}}><h3>Dados e reprodutibilidade</h3>
+ return <div style={{marginTop:20}}><h3>{panel.data.length?"Dados e reprodutibilidade":"Métodos e código"}</h3>
   {panel.data.map(entry=><DataTable key={entry.path} access={access} entry={entry}/>)}
   <dl><dt><strong>Input — dados de entrada</strong></dt><dd>{panel.input}</dd><dt><strong>Output — resultado</strong></dt><dd>{panel.output}</dd><dt><strong>Scripts utilizados</strong></dt><dd>{panel.source_files}</dd></dl>
-  <Download access={access} path={panel.script}>Baixar código científico R e Python (ZIP)</Download>
+  <Download access={access} path={panel.script}>Baixar scripts das figuras em R e Python (ZIP)</Download>
  </div>;
 }
 function Panel({access,entry,panel}){
@@ -69,6 +69,7 @@ export default function Page(){
  return <main className="admin-workspace" style={{maxWidth:1200,margin:'auto',padding:'24px 16px'}}>
   <header><h1>Serra do Rabo · Relatório técnico</h1><p>{m.edition.split('-').reverse().join('/')} · {m.layout_revision===LAYOUT_REVISION?'Figura 2 por nível taxonômico':'Edição anterior'} · 14 figuras, 23 painéis · {access.mode==='public'?'Acesso público aprovado':'Acesso restrito'}</p><div className="controls">{access.mode==='private'?<button onClick={signOut}>Sair</button>:<a href={BASE+'/login/'}>Entrar</a>}<a href={BASE+'/admin/'}>Administração</a></div></header>
   {m.layout_revision!==LAYOUT_REVISION&&<p role="status" className="note">Revisão anterior verificada. As letras da Figura 2 seguem a edição anterior. A revisão de 15/12 agrupa famílias em 2A e 2B e gêneros em 2C e 2D.</p>}
+  {m.schema==="serra-report-14-gallery"&&<p className="note">Galeria restrita com imagens, PDFs e scripts. As tabelas CSV estão disponíveis no pacote privado da entrega.</p>}
   <label>Figura <select aria-label="Figura" value={index} onChange={e=>I(Number(e.target.value))}>{m.figures.map((f,i)=><option key={f.number} value={i}>{f.number} — {f.title}</option>)}</select></label>
   <Figure key={index} access={access} entry={m.figures[index]}/>
  </main>;

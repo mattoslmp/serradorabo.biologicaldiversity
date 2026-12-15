@@ -2,7 +2,7 @@
 
 A edição privada `2026-12-15-M1-PIMBA-FIG2-AB-CD` apresenta 14 figuras e 23 painéis. A Figura 2 reúne famílias (2A e 2B) e gêneros (2C e 2D). Cada par começa pela área amostral e termina com as geofácies. A galeria preserva as letras que estão nas imagens. Edições anteriores conservam o seletor de painéis e o aviso de versão.
 
-O validador confere a letra, a legenda, o agrupamento, o nível taxonômico e os caminhos dos arquivos. A edição com tabelas de dados e código é exclusiva para membros autenticados. A interface pública contém apenas o código de apresentação.
+O validador confere a letra, a legenda, o agrupamento, o nível taxonômico e os caminhos dos arquivos. O perfil restrito `serra-report-14-gallery` entrega 23 PNGs, 23 PDFs e um arquivo de scripts. Exclui todos os CSVs. O perfil completo com tabelas de dados e código também é exclusivo para membros autenticados. A interface pública contém apenas o código de apresentação.
 
 Para membros autenticados, o cliente consulta o catálogo da revisão ativa em `atlas_floristic_edition` e recupera as partes ordenadas de `atlas_floristic_file`. A conferência SHA-256 precede a exibição. Sem registro para a revisão, a rota anterior do Storage permanece disponível. O acesso público continua limitado às edições previamente aprovadas.
 

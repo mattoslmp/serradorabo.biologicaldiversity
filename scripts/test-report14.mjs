@@ -70,3 +70,15 @@ await assert.rejects(privateReport.read(assetPath));
 parts.get(hash).shift();
 await assert.rejects(privateReport.read(assetPath));
 console.log('PASS private edition, parts, membership fallback and digest validation.');
+
+const gallery=structuredClone(ordered);
+gallery.schema='serra-report-14-gallery';
+for(const figure of gallery.figures)for(const p of figure.panels){
+ for(const item of p.data)delete gallery.files[item.path];
+ p.data=[];
+}
+assert.equal(validateManifest(gallery),gallery);
+assert.equal(Object.keys(gallery.files).length,47);
+assert.throws(()=>allowedAsset(gallery,'data/Figura_02_B_01.csv'));
+assert.throws(()=>validateManifest({...gallery,files:{...gallery.files,'data/Figura_02_B_01.csv':'a'.repeat(64)}}));
+console.log('PASS members-only image gallery denies all CSV and raw paths.');
